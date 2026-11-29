@@ -3,7 +3,6 @@ CHANGE HISTORY
 
 LATEST
 ------
-- Fixed negative indexing losing the final character of ColouredText raw strings (#407).
 - Added Typewriter renderer.
 - Added border option to PopupMenu.
 - Added scrolling of truncated text to ListBox and MulticolumnListBox.
@@ -15,6 +14,8 @@ LATEST
 - Improved TextBox line wrapping to break on word boundaries.
 - Fixed logic for highlighting selected widget controls without focus.
 - Fixed grapheme logic for unicode characters.
+- Fixed negative indexing losing the final character of ColouredText raw strings (#407).
+- Fixed table-cell truncation for narrow columns and Unicode text.
 
 1.15.0
 ------

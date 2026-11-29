@@ -246,7 +246,7 @@ def _split_text(text: str, width: int, height: int, unicode_aware: bool = True) 
         result = []
         for paragraph in text.split("\n"):
             if paragraph:
-                result.extend(wcwidth_wrap(paragraph, width, break_long_words=True))
+                result.extend(wcwidth_wrap(paragraph, width, break_long_words=True, line_break='ascii'))
             else:
                 result.append("")
     else:
