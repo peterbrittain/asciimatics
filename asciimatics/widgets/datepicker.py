@@ -21,7 +21,7 @@ class _DatePickerPopup(_TempPopup):
         """
         # Create the lists for each entry.
         now = parent.value if parent.value else date.today()
-        year_range = parent._year_range
+        year_range = parent.year_range
         if year_range is None:
             year_range = range(now.year - 50, now.year + 50)
         if not year_range:
@@ -100,6 +100,11 @@ class DatePicker(_BasePicker):
         super().__init__(_DatePickerPopup, label=label, name=name, on_change=on_change, **kwargs)
         self._value = datetime.now().date()
         self._year_range = year_range
+
+    @property
+    def year_range(self) -> Optional[range]:
+        """The configured range of selectable years, or None for the default."""
+        return self._year_range
 
     def update(self, frame_no: int):
         self._draw_label()
