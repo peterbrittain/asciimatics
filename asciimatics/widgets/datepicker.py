@@ -15,15 +15,13 @@ class _DatePickerPopup(_TempPopup):
     An internal Frame for editing the currently selected date.
     """
 
-    def __init__(self, parent: "DatePicker", year_range: Optional[range] = None):
+    def __init__(self, parent: "DatePicker"):
         """
         :param parent: The widget that spawned this pop-up.
-        :param year_range: Optional range to limit the year selection to.
         """
         # Create the lists for each entry.
         now = parent.value if parent.value else date.today()
-        if year_range is None:
-            year_range = parent._year_range
+        year_range = parent._year_range
         if year_range is None:
             year_range = range(now.year - 50, now.year + 50)
         if not year_range:
