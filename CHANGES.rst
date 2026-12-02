@@ -3,6 +3,7 @@ CHANGE HISTORY
 
 LATEST
 ------
+- Fixed TextBox wrapping hangs in zero-width columns and on wider-than-column Unicode graphemes.
 - Preserve caller-owned spline control points when recording Path animations.
 - Added Typewriter renderer.
 - Added border option to PopupMenu.
