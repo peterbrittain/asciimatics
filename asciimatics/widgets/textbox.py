@@ -3,6 +3,7 @@ from __future__ import annotations
 from copy import copy
 from logging import getLogger
 from typing import TYPE_CHECKING, Callable, List, Optional, Tuple, Union
+from wcwidth import iter_graphemes
 from asciimatics.event import KeyboardEvent, MouseEvent, Event
 from asciimatics.screen import Screen
 from asciimatics.strings import ColouredText
@@ -298,7 +299,7 @@ class TextBox(Widget):
         """
         if self._reflowed_text_cache is None:
             assert self._frame
-            if self._line_wrap:
+            if self._line_wrap and self.width > 0:
                 self._reflowed_text_cache = []
                 limit = self._w - self._offset
                 for i, line in enumerate(self._value):
@@ -308,6 +309,10 @@ class TextBox(Widget):
                                                     limit,
                                                     self._frame.canvas.unicode_aware,
                                                     split_on_words=True)
+                        if not sub_string:
+                            # A grapheme wider than the viewport still needs to be consumed.
+                            # Keep it intact here; update() clips it when painting the line.
+                            sub_string = line[:len(next(iter_graphemes(str(line))))]
                         self._reflowed_text_cache.append((sub_string, i, column))
                         line = line[len(sub_string):]
                         column += len(sub_string)

@@ -1720,6 +1720,49 @@ class TestWidgets(unittest.TestCase):
         self.assertEqual(text_box.value,
                          "A\nASome very long text that will wrap Zacross multiple linesB\nBY\n")
 
+    def test_line_flow_narrow_unicode(self):
+        """Wrapped text must make progress when a grapheme is wider than the box."""
+        for glyph in ("中", "👩‍💻", "❤️"):
+            for parser in (None, AsciimaticsParser()):
+                with self.subTest(glyph=glyph, parser=parser):
+                    screen = MagicMock(spec=Screen, colours=8, unicode_aware=True)
+                    canvas = Canvas(screen, 5, 1, 0, 0)
+                    form = Frame(canvas, 5, 1, has_border=False, can_scroll=False)
+                    layout = Layout([100])
+                    form.add_layout(layout)
+                    text_box = layout.add_widget(TextBox(
+                        5, as_string=True, line_wrap=True, parser=parser))
+                    form.fix()
+                    text_box.value = ("${1}" if parser else "") + glyph + "A"
+
+                    form.update(0)
+                    self.assertEqual(text_box.value, glyph + "A")
+                    if parser:
+                        self.assertEqual(text_box._value[0].raw_text, "${1}" + glyph + "A")
+                    self.assertEqual(
+                        [(str(text), line, column)
+                         for text, line, column in text_box._reflowed_text],
+                        [(glyph, 0, 0), ("A", 0, len(glyph)), ("", 0, len(glyph) + 1)])
+                    self.assert_canvas_equals(canvas, " \nA\n \n \n \n")
+
+    def test_line_flow_zero_width(self):
+        """A layout column with no visible cells must not loop while wrapping."""
+        for value in ("", "ABC", "中A"):
+            with self.subTest(value=value):
+                screen = MagicMock(spec=Screen, colours=8, unicode_aware=True)
+                canvas = Canvas(screen, 5, 1, 0, 0)
+                form = Frame(canvas, 5, 1, has_border=False, can_scroll=False)
+                layout = Layout([1, 1])
+                form.add_layout(layout)
+                text_box = layout.add_widget(TextBox(5, as_string=True, line_wrap=True))
+                form.fix()
+                text_box.value = value
+
+                self.assertEqual(text_box.width, 0)
+                form.update(0)
+                self.assertEqual(text_box.value, value)
+                self.assertEqual(text_box._reflowed_text, [(value, 0, 0)])
+
     def test_pop_up_widget(self):
         """
         Check popup dialog work as expected.
