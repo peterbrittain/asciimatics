@@ -169,7 +169,7 @@ class AnsiTerminalParser(Parser):
 
     # Regular expression for use to find colour sequences in multi-colour text.
     _colour_sequence = re.compile(r"^(\x1B\[([^@-~]*)([@-~]))(.*)")
-    _os_cmd = re.compile(r"^(\x1B].*\x07)(.*)")
+    _os_cmd = re.compile(r"^(\x1B].*?\x07)(.*)")
 
     def reset(self, text: str, colours: Optional[Iterable[Optional[int]]]):
         """
