@@ -280,6 +280,17 @@ class TestParsers(unittest.TestCase):
         self.assertEqual(next(tokens), (0, Parser.DISPLAY_TEXT, "a"))
         self.assertEqual(next(tokens), (1, Parser.DISPLAY_TEXT, "b"))
 
+    def test_ansi_terminal_parser_multiple_os_cmds(self):
+        """
+        Check AnsiTerminalParser keeps text between OS commands (e.g. OSC 8 hyperlinks).
+        """
+        parser = AnsiTerminalParser()
+        parser.reset("\x1B]8;;http://example.com\x07link\x1B]8;;\x07!", None)
+        tokens = list(parser.parse())
+        self.assertEqual(
+            "".join(params for _, command, params in tokens if command == Parser.DISPLAY_TEXT),
+            "link!")
+
     def test_ansi_terminal_parser_bell(self):
         """
         Check AnsiTerminalParser handles bell.
