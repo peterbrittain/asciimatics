@@ -3,6 +3,7 @@ CHANGE HISTORY
 
 LATEST
 ------
+- Fixed fitted DropdownList widgets crashing when their options are empty.
 - Preserve caller-owned spline control points when recording Path animations.
 - Added Typewriter renderer.
 - Added border option to PopupMenu.
