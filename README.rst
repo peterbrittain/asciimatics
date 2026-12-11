@@ -85,9 +85,11 @@ or get mouse/keyboard input.  For example, here is a variant on the classic "hel
     from asciimatics.screen import Screen
 
     def demo(screen):
+        message = 'Hello world!'
         while True:
-            screen.print_at('Hello world!',
-                            randint(0, screen.width), randint(0, screen.height),
+            screen.print_at(message,
+                            randint(0, max(0, screen.width - len(message))),
+                            randint(0, screen.height - 1),
                             colour=randint(0, screen.colours - 1),
                             bg=randint(0, screen.colours - 1))
             ev = screen.get_key()
