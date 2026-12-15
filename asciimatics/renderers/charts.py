@@ -39,7 +39,8 @@ class _BarChartBase(DynamicRenderer, metaclass=ABCMeta):
                  labels: bool = False,
                  border: bool = True,
                  keys: Optional[List[str]] = None,
-                 gap: Optional[int] = None):
+                 gap: Optional[int] = None,
+                 show_values: bool = False):
         # See children BarChart and VBarChart for argument descriptions and pydocs
         super().__init__(height, width)
         self._functions = functions
@@ -53,6 +54,7 @@ class _BarChartBase(DynamicRenderer, metaclass=ABCMeta):
         self._border = border
         self._keys = keys
         self._gap = gap
+        self._show_values = show_values
 
         # Box drawing tool for border, allows user to change the border line style
         self._border_lines = BoxTool(self._canvas.unicode_aware, DOUBLE_LINE) if border else None
@@ -167,7 +169,8 @@ class BarChart(_BarChartBase):
                  labels: bool = False,
                  border: bool = True,
                  keys: Optional[List[str]] = None,
-                 gap: Optional[int] = None):
+                 gap: Optional[int] = None,
+                 show_values: bool = False):
         """
         :param height: The max height of the rendered image.
         :param width: The max width of the rendered image.
@@ -189,6 +192,8 @@ class BarChart(_BarChartBase):
         :param border: Whether to draw a border around the chart.
         :param keys: Optional keys to name each bar on the y-axis.
         :param gap: distance between bars. A value of None will auto-calculate (default).
+        :param show_values: Show the current value at the right end of each bar
+            if it fits. Values above the scale are shown in full.
 
         If the scale parameter is not specified, the maximum length of the bar is based on the
         available space. A chart with no borders, no axes, no keys or labels will have a bar
@@ -214,7 +219,8 @@ class BarChart(_BarChartBase):
                          labels,
                          border,
                          keys,
-                         gap)
+                         gap,
+                         show_values)
 
     def _render_all(
             self
@@ -287,7 +293,8 @@ class BarChart(_BarChartBase):
 
         # Now add the bars...
         for i, fn in enumerate(self._functions):
-            bar_len = min(int(fn() * int_w / scale), int_w)
+            sample = fn()
+            bar_len = min(int(sample * int_w / scale), int_w)
             y = start_y + (i * bar_size) + int(i * gap)
 
             # First draw the key if supplied
@@ -316,10 +323,21 @@ class BarChart(_BarChartBase):
                     if bar_len < value or size >= int_w:
                         break
                     last = value
+                # A gradient can end before the requested length of the bar.
+                bar_len = size
             else:
                 # Solid colour - just write the whole block out.
                 for line in range(bar_size):
                     self._write(self._char * bar_len, start_x, y + line, colour, bg=bg)
+
+            if self._show_values:
+                text = str(sample)
+                if len(text) <= bar_len:
+                    # Keep the colours even when a number spans two gradient bands.
+                    for x, char in enumerate(text, start_x + bar_len - len(text)):
+                        cell = self._canvas.get_from(x, y)
+                        if cell:
+                            self._write(char, x, y, cell[1], cell[2], cell[3])
 
         return self._plain_image, self._colour_map
 
@@ -345,7 +363,8 @@ class VBarChart(_BarChartBase):
                  labels: bool = False,
                  border: bool = True,
                  keys: Optional[List[str]] = None,
-                 gap: Optional[int] = None):
+                 gap: Optional[int] = None,
+                 show_values: bool = False):
         """
         :param height: The max height of the rendered image.
         :param width: The max width of the rendered image.
@@ -368,6 +387,8 @@ class VBarChart(_BarChartBase):
         :param keys: Optional keys to name each bar on the x-axis.
         :param gap: distance between bars. A value of None will auto-calculate (default). Minimum
             value when auto-calculated is 1, for no gaps specify 0.
+        :param show_values: Centre the current value in the top row of each bar
+            if it fits. Values above the scale are shown in full.
 
         If the scale parameter is not specified, the maximum length of the bar is based on the
         available space. A chart with no borders, no axes, no keys or labels will have a bar
@@ -393,7 +414,8 @@ class VBarChart(_BarChartBase):
                          labels,
                          border,
                          keys,
-                         gap)
+                         gap,
+                         show_values)
 
     def _render_all(
             self
@@ -495,6 +517,7 @@ class VBarChart(_BarChartBase):
         for pos in range(1, int_h + 1):
             x = start_x
             threshold = pos * scale_factor - (scale_factor / 2)
+            next_threshold = (pos + 1) * scale_factor - (scale_factor / 2)
 
             for index, value in enumerate(values):
                 colour = self._colours[index % len(self._colours)]
@@ -518,7 +541,13 @@ class VBarChart(_BarChartBase):
                         draw_colour = colour
                         draw_bg = bg
 
-                    self._write(self._char * bar_width, x, start_y + int_h - pos, draw_colour, bg=draw_bg)
+                    row = self._char * bar_width
+                    if self._show_values and (pos == int_h or value < next_threshold):
+                        text = str(value)
+                        if len(text) <= bar_width:
+                            left = (bar_width - len(text)) // 2
+                            row = row[:left] + text + row[left + len(text):]
+                    self._write(row, x, start_y + int_h - pos, draw_colour, bg=draw_bg)
 
                 x += bar_width + gap
 
