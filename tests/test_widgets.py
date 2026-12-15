@@ -1720,6 +1720,38 @@ class TestWidgets(unittest.TestCase):
         self.assertEqual(text_box.value,
                          "A\nASome very long text that will wrap Zacross multiple linesB\nBY\n")
 
+    def test_line_flow_narrow_unicode(self):
+        """A one-cell box cannot wrap a wider Unicode character."""
+        screen = MagicMock(spec=Screen, colours=8, unicode_aware=True)
+        canvas = Canvas(screen, 5, 1, 0, 0)
+        form = Frame(canvas, 5, 1, has_border=False, can_scroll=False)
+        layout = Layout([100])
+        form.add_layout(layout)
+        text_box = layout.add_widget(TextBox(5, as_string=True, line_wrap=True))
+        form.fix()
+        text_box.value = "中A"
+
+        self.assertEqual(text_box.width, 1)
+        form.update(0)
+        self.assertEqual(text_box.value, "中A")
+        self.assertEqual(text_box._reflowed_text, [("中A", 0, 0)])
+
+    def test_line_flow_zero_width(self):
+        """A layout column with no visible cells must not loop while wrapping."""
+        screen = MagicMock(spec=Screen, colours=8, unicode_aware=True)
+        canvas = Canvas(screen, 5, 1, 0, 0)
+        form = Frame(canvas, 5, 1, has_border=False, can_scroll=False)
+        layout = Layout([1, 1])
+        form.add_layout(layout)
+        text_box = layout.add_widget(TextBox(5, as_string=True, line_wrap=True))
+        form.fix()
+        text_box.value = "ABC"
+
+        self.assertEqual(text_box.width, 0)
+        form.update(0)
+        self.assertEqual(text_box.value, "ABC")
+        self.assertEqual(text_box._reflowed_text, [("ABC", 0, 0)])
+
     def test_pop_up_widget(self):
         """
         Check popup dialog work as expected.

@@ -3,6 +3,7 @@ CHANGE HISTORY
 
 LATEST
 ------
+- Avoided TextBox wrapping hangs by skipping reflow in columns narrower than two cells.
 - Preserve caller-owned spline control points when recording Path animations.
 - Added Typewriter renderer.
 - Added border option to PopupMenu.
