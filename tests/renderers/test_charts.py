@@ -10,6 +10,22 @@ def fn(x):
 
 
 class TestBarChart(unittest.TestCase):
+    def test_live_values(self):
+        """The bar and its label share one sample, even above the scale."""
+        samples = iter([12, 3, 0, 1.5])
+        chart = BarChart(1, 8, [lambda: next(samples)], scale=8, axes=BarChart.NONE,
+                         border=False, show_values=True)
+        for expected in ("######12", "##3     ", "        ", "#       "):
+            self.assertEqual(str(chart), expected)
+
+    def test_values_preserve_gradient(self):
+        gradient = [(11, Screen.COLOUR_BLUE, Screen.COLOUR_WHITE), (12, Screen.COLOUR_RED)]
+        plain = BarChart(7, 19, [fn(12)], scale=12, gradient=gradient)
+        chart = BarChart(7, 19, [fn(12)], scale=12, gradient=gradient, show_values=True)
+        image, colours = chart.rendered_text
+        self.assertIn("##########12", image[2])
+        self.assertEqual(colours, plain.rendered_text[1])
+
     def test_defaults(self):
         renderer = BarChart(7, 17, [fn(10), fn(5)])
         expected = (
@@ -247,6 +263,21 @@ class TestBarChart(unittest.TestCase):
 
 
 class TestVBarChart(unittest.TestCase):
+    def test_live_values(self):
+        """Centre the value on the highest filled row, including clipped bars."""
+        samples = iter([2, 10, 0])
+        chart = VBarChart(3, 4, [lambda: next(samples)], scale=3, axes=VBarChart.NONE,
+                          border=False, show_values=True)
+        self.assertEqual(str(chart), "    \n#2##\n####")
+        self.assertEqual(str(chart), "#10#\n####\n####")
+        self.assertEqual(str(chart), "    \n    \n    ")
+
+    def test_values_too_wide(self):
+        """Do not overwrite an adjacent bar with part of a number."""
+        chart = VBarChart(2, 2, [fn(10), fn(1)], gap=0, axes=VBarChart.NONE,
+                          border=False, show_values=True)
+        self.assertEqual(str(chart), "# \n#1")
+
     def test_defaults(self):
         renderer = VBarChart(15, 9, [fn(10), fn(5)])
         expected = (
