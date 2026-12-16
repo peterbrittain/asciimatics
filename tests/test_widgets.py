@@ -2776,6 +2776,54 @@ class TestWidgets(unittest.TestCase):
             "└──────────────────────────────────────┘\n")
         self.assertTrue(self._clicked)
 
+    def test_empty_fitted_dropdown_list(self):
+        """Empty fitted dropdowns can render, open and receive new options."""
+        for unicode_aware in (False, True):
+            for cleared in (False, True):
+                for above in (False, True):
+                    with self.subTest(unicode_aware=unicode_aware, cleared=cleared, above=above):
+                        screen = MagicMock(spec=Screen, colours=8, unicode_aware=unicode_aware)
+                        canvas = Canvas(screen, 10, 40, 0, 0)
+                        scene = Scene([], duration=-1)
+                        form = Frame(canvas, canvas.height, canvas.width)
+                        layout = Layout([1], fill_frame=True)
+                        form.add_layout(layout)
+                        if above:
+                            layout.add_widget(Divider(draw_line=False, height=7))
+                        on_change = MagicMock()
+                        dropdown = DropdownList([("Before", 1)] if cleared else [],
+                                                fit=True, on_change=on_change)
+                        layout.add_widget(dropdown)
+                        form.fix()
+                        scene.add_effect(form)
+                        scene.reset()
+                        if cleared:
+                            dropdown.options = []
+                        on_change.reset_mock()
+
+                        form.update(0)
+                        row = "".join(chr(canvas.get_from(x, 8 if above else 1)[0])
+                                      for x in range(canvas.width))
+                        self.assertIn("[  ]", row)
+                        self.assertIsNone(dropdown.value)
+
+                        self.process_keys(scene, [" "])
+                        self.assertEqual(len(scene.effects), 2)
+                        for effect in scene.effects:
+                            effect.update(1)
+                        self.process_keys(scene, [Screen.ctrl("m")])
+                        self.assertEqual(len(scene.effects), 1)
+                        self.assertIsNone(dropdown.value)
+                        on_change.assert_not_called()
+
+                        dropdown.options = [("After", 42)]
+                        dropdown.value = 42
+                        form.update(2)
+                        self.process_keys(scene, [" ", Screen.ctrl("m")])
+                        self.assertEqual(len(scene.effects), 1)
+                        self.assertEqual(dropdown.value, 42)
+                        on_change.assert_called_once_with()
+
     def test_dropdown_list_options(self):
         """
         Check DropdownList widget extra features work.
