@@ -88,7 +88,7 @@ class TextBox(Widget):
                 str(self._value[self._line][self._start_column:self._column + 1]),
                 self.width,
                 self._frame.canvas.unicode_aware,
-                self._column >= self.string_len(str(self._value[self._line])))
+                self._column >= len(self._value[self._line]))
 
         # Clear out the existing box content
         (colour, attr, background) = self._pick_colours("readonly" if self._readonly else "edit_text")

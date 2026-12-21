@@ -2953,6 +2953,26 @@ class TestWidgets(unittest.TestCase):
             "Password ****                           \n" +
             "                                        \n")
 
+    def test_wide_text_end_cursor(self):
+        """The insertion cursor remains visible when wide text fills the field."""
+        for widget in (Text(), TextBox(1)):
+            with self.subTest(widget=type(widget).__name__):
+                screen = MagicMock(spec=Screen, colours=8, unicode_aware=True)
+                canvas = Canvas(screen, 1, 4, 0, 0)
+                form = Frame(canvas, 1, 4, has_border=False, can_scroll=False)
+                layout = Layout([1])
+                form.add_layout(layout)
+                layout.add_widget(widget)
+                form.fix()
+                Scene([form], -1).reset()
+
+                self.process_keys(form, ["ab界"])
+                form.update(0)
+                char, _, attr, _ = canvas.get_from(3, 0)
+                self.assertEqual(char, ord(" "))
+                self.assertTrue(attr & Screen.A_REVERSE)
+                self.assertEqual(canvas.get_from(0, 0)[0], ord("b"))
+
     def test_change_values(self):
         """
         Check changing Text values resets cursor position.
