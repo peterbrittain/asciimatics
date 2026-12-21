@@ -18,6 +18,7 @@ LATEST
 - Fixed negative indexing losing the final character of ColouredText raw strings (#407).
 - Fixed table-cell truncation for narrow columns and Unicode text.
 - Fixed AnsiTerminalParser dropping text between OS commands (e.g. OSC 8 hyperlinks).
+- Kept the end cursor visible in Text and TextBox when wide characters fill the field.
 
 1.15.0
 ------
