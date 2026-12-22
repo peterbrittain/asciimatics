@@ -99,6 +99,7 @@ class _ScrollBar():
 
         # Process event if needed.
         if self.is_mouse_over(new_event) and event.buttons != 0:
-            self._set_pos((new_event.y - self._y) / (self._height - 1))
+            # A one-row scrollbar has only its top position.
+            self._set_pos((new_event.y - self._y) / max(1, self._height - 1))
             return True
         return False
