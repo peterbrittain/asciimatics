@@ -22,46 +22,99 @@ So you want to join in?  Great!  There's a few ground rules...
 #. Make sure that your code is `PEP-8 <https://www.python.org/dev/peps/pep-0008/>`_ compliant.
    Tools such as flake8 and pylint or editors like pycharm really help here.
 #. Please run the existing unit tests against your new code to make sure that it still works
-   as expected.  I normally use nosetests to do this.  In addition, if you are adding significant
+   as expected (see `Running The Tests`_ below).  In addition, if you are adding significant
    extra function, please write some new tests for your code.
 
 If you're not quite sure about something, feel free to join us at
 https://gitter.im/asciimatics/Lobby and share your ideas.
 
 When you've got something you're happy with, please feel free to submit a pull request at
-https://github.com/peterbrittain/asciimatics/issues.
+https://github.com/peterbrittain/asciimatics/pulls.
+
+Setting Up A Development Environment
+------------------------------------
+
+Fork the repository on GitHub, then clone your fork over HTTPS (replace
+``YOUR-USERNAME`` with your GitHub username):
+
+.. code-block:: bash
+
+    git clone https://github.com/YOUR-USERNAME/asciimatics.git
+    cd asciimatics
+    python -m venv venv
+
+Activate the virtual environment on Linux or macOS:
+
+.. code-block:: bash
+
+    source venv/bin/activate
+
+Or in Windows Command Prompt:
+
+.. code-block:: bat
+
+    venv\Scripts\activate.bat
+
+From the checkout, install the development dependencies for both the tests and documentation:
+
+.. code-block:: bash
+
+    python -m pip install -r requirements/dev.txt
+
+On Windows, also install the console dependency, as the test workflow does:
+
+.. code-block:: bat
+
+    python -m pip install pywin32
+
+Run the tests and build the documentation from this environment so they use the source in
+this checkout instead of a separately installed version of asciimatics.
 
 Building The Documentation
 --------------------------
 
-Install the dependencies and build the documentation with:
+After setting up the development environment, build the documentation from the checkout:
 
 .. code-block:: bash
 
-    $ pip install -r requirements/dev.txt
-    $ cd doc
-    $ ./build.sh
+    cd doc
+    ./build.sh
 
-You can then view your new shiny documentation in the ``build`` folder.
+You can then view your new shiny documentation in the ``doc/build`` folder.  Return to
+the repository root before running the tests.
 
 Running The Tests
 ------------------
 
-Install the dependencies and run the tests with the following:
+From the repository root, run the tests with the following:
 
 .. code-block:: bash
 
-    $ pip install -r requirements/dev.txt
-    $ python -m unittest
+    python -m unittest
 
-On most systems this will avoid running tests that require a Linux TTY.  If you are making changes to the
-Screen, you must also run the TTY tests.  You can force that on a Linux box using the following:
+On non-Windows systems, some tests are skipped when the terminal cannot provide the required
+TTY capabilities.  If you are making changes to the Screen, run those tests in a compatible
+terminal.  The Linux test job in GitHub Actions uses the following command to enable the TTY
+tests and collect coverage:
 
 .. code-block:: bash
 
-    $ FORCE_TTY=Y python -m unittest
+    FORCE_TTY=Y TERM=xterm-256color python -m coverage run --source=asciimatics -m unittest
 
-The reason for this split is that you only typically get a TTY on a live interactive connection to your
-terminal.  This means you should always be able to run the full suite manually.  However, many CI systems
-do not provide a valid TTY and so these tests regularly fail on various build servers.  Fortunately, Travis
-provides a working TTY and so we enable the full suite of tests on any check-in to master.
+``FORCE_TTY`` enables the tests even when standard output is not attached to a terminal; it does
+not supply the necessary terminal capabilities.  The Windows test job runs the coverage command
+without these environment variables:
+
+.. code-block:: bat
+
+    python -m coverage run --source=asciimatics -m unittest
+
+The same workflow checks the package with mypy.  To run that check locally:
+
+.. code-block:: bash
+
+    python -m pip install mypy
+    python -m mypy asciimatics
+
+See the `test workflow <https://github.com/peterbrittain/asciimatics/blob/master/.github/workflows/test.yml>`_
+for the Python versions and test commands currently used in CI.
