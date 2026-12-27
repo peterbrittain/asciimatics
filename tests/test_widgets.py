@@ -1570,14 +1570,27 @@ class TestWidgets(unittest.TestCase):
             "                                        \n" +
             "                                        \n")
 
-        # Check that search works
+        # Scroll to the last page without changing the selection.
+        self.process_mouse(form, [(39, 2, MouseEvent.LEFT_CLICK)])
+        form.update(0)
+        self.assertEqual(mc_list.value, 1)
+        self.assertEqual(mc_list.start_line, 1)
+        self.assertEqual(canvas.get_from(39, 2)[0], ord("O"))
+
+        # Scroll back to the first page.
+        self.process_mouse(form, [(39, 1, MouseEvent.LEFT_CLICK)])
+        form.update(0)
+        self.assertEqual(mc_list.value, 1)
+        self.assertEqual(mc_list.start_line, 0)
+
+        # Check that search works, revealing the last row and updating the scrollbar.
         self.process_keys(form, ["111"])
         form.update(0)
         self.assert_canvas_equals(
             canvas,
             "A  B                                  C \n" +
-            "11 222                              333O\n" +
-            "1112                                  3|\n" +
+            "11 222                              333|\n" +
+            "1112                                  3O\n" +
             "                                        \n" +
             "                                        \n" +
             "                                        \n" +
@@ -1585,6 +1598,50 @@ class TestWidgets(unittest.TestCase):
             "                                        \n" +
             "                                        \n" +
             "                                        \n")
+
+    def test_multi_column_list_box_scrollbar_without_titles(self):
+        """
+        Scrolling changes the visible rows, not the selected item.
+        """
+        screen = MagicMock(spec=Screen, colours=8, unicode_aware=False)
+        scene = Scene([], -1)
+        canvas = Canvas(screen, 10, 40, 0, 0)
+        form = Frame(canvas, canvas.height, canvas.width, has_border=False, can_scroll=False)
+        layout = Layout([100], fill_frame=True)
+        mc_list = MultiColumnListBox(
+            2, [0], [(["First"], 1), (["Middle"], 2), (["Last"], 3)],
+            add_scroll_bar=True, name="mc_list")
+        form.add_layout(layout)
+        layout.add_widget(mc_list)
+        form.fix()
+        scene.add_effect(form)
+        form.reset()
+        form.update(0)
+
+        self.process_mouse(form, [(39, 1, MouseEvent.LEFT_CLICK)])
+        form.update(0)
+        self.assertEqual(mc_list.value, 1)
+        self.assertEqual(mc_list.start_line, 1)
+        self.assertEqual(canvas.get_from(0, 1)[0], ord("L"))
+
+        # Keyboard selection should still reveal the selected item after scrolling.
+        mc_list.value = 3
+        self.process_mouse(form, [(39, 0, MouseEvent.LEFT_CLICK)])
+        form.update(0)
+        self.assertEqual(mc_list.value, 3)
+        self.assertEqual(mc_list.start_line, 0)
+
+        # Recalculating the layout should still make the current selection visible.
+        form.fix()
+        form.update(0)
+        self.assertEqual(mc_list.start_line, 1)
+        self.process_mouse(form, [(39, 0, MouseEvent.LEFT_CLICK)])
+        form.update(0)
+        self.assertEqual(mc_list.start_line, 0)
+        self.process_keys(form, [Screen.KEY_DOWN])
+        form.update(0)
+        self.assertEqual(mc_list.start_line, 1)
+        self.assertEqual(canvas.get_from(0, 1)[0], ord("L"))
 
     def test_disabled_layout(self):
         """

@@ -166,6 +166,12 @@ class MultiColumnListBox(_BaseListBox):
             background,
             colour_map=paint_text.colour_map if hasattr(paint_text, "colour_map") else None)
 
+    def set_layout(self, x: int, y: int, offset: int, w: int, h: int):
+        super().set_layout(x, y, offset, w, h)
+        # Keep the selected row visible after layout, without undoing mouse
+        # scrolling on every redraw.
+        self._ensure_selection_visible()
+
     def update(self, frame_no: int):
         self._draw_label()
 
@@ -219,7 +225,6 @@ class MultiColumnListBox(_BaseListBox):
             return
 
         # Render visible portion of the text.
-        self._start_line = max(0, self._line - height + 1, min(self._start_line, self._line))
         for i, [row, _] in enumerate(self._options):
             if self._start_line <= i < self._start_line + height:
                 colour, attr, background = self._pick_colours("field", i == self._line)
