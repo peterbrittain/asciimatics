@@ -41,6 +41,27 @@ class TestDatePickerYearRange(TestCase):
                 popup.process_event(KeyboardEvent(Screen.ctrl("m")))
                 self.assertEqual(picker.value, date(expected[-1], 6, 15))
 
+    def test_valid_initial_popup_selection(self):
+        original = date(2024, 2, 29)
+        enter = Screen.ctrl("m")
+        for years, close_key, expected in (
+            (range(2025, 2027), enter, date(2025, 2, 28)),
+            (range(2024, 2027), enter, original),
+            (range(2028, 2030), enter, date(2028, 2, 29)),
+            (range(2025, 2027), Screen.KEY_ESCAPE, original),
+        ):
+            with self.subTest(years=years, close_key=close_key):
+                picker, scene = self._make_picker(years)
+                picker.value = original
+
+                scene.process_event(KeyboardEvent(enter))
+                self.assertEqual(len(scene.effects), 2)
+                self.assertEqual(picker.value, original)
+
+                scene.process_event(KeyboardEvent(close_key))
+                self.assertEqual(len(scene.effects), 1)
+                self.assertEqual(picker.value, expected)
+
     def test_rejects_an_empty_year_range(self):
         picker, _ = self._make_picker(range(0))
         with self.assertRaisesRegex(ValueError, "year_range must contain at least one year"):
