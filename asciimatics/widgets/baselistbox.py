@@ -174,20 +174,26 @@ class _BaseListBox(Widget, metaclass=ABCMeta):
         elif self._scroll_bar is not None and len(self._options) <= height:
             self._scroll_bar = None
 
+    def _visible_height(self) -> int:
+        """Return the number of visible option rows, excluding the title row."""
+        return max(1, self._h - (1 if self._titles else 0))
+
     def _get_pos(self) -> float:
         """
         Get current position for scroll bar.
         """
-        if self._h >= len(self._options):
+        height = self._visible_height()
+        if height >= len(self._options):
             return 0
-        return self._start_line / (len(self._options) - self._h)
+        return self._start_line / (len(self._options) - height)
 
     def _set_pos(self, pos: float):
         """
         Set current position for scroll bar.
         """
-        if self._h < len(self._options):
-            pos *= len(self._options) - self._h
+        height = self._visible_height()
+        if height < len(self._options):
+            pos *= len(self._options) - height
             pos = int(round(max(0, pos), 0))
             self._start_line = pos
 
@@ -245,7 +251,12 @@ class _BaseListBox(Widget, metaclass=ABCMeta):
             self._on_change()
 
         # Fix up the start line now that we've explicitly set a new value.
-        self._start_line = max(0, self._line - self._h + 1, min(self._start_line, self._line))
+        self._ensure_selection_visible()
+
+    def _ensure_selection_visible(self):
+        """Adjust the viewport to show the selected row."""
+        self._start_line = max(0, self._line - self._visible_height() + 1,
+                               min(self._start_line, self._line))
 
     def _parse_options(self, options: Union[List[Tuple[str, int]], List[Tuple[List[str], int]]]) -> List[Any]:
         """

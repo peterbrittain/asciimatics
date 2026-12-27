@@ -167,7 +167,8 @@ class BarChart(_BarChartBase):
                  labels: bool = False,
                  border: bool = True,
                  keys: Optional[List[str]] = None,
-                 gap: Optional[int] = None):
+                 gap: Optional[int] = None,
+                 show_values: bool = False):
         """
         :param height: The max height of the rendered image.
         :param width: The max width of the rendered image.
@@ -189,6 +190,7 @@ class BarChart(_BarChartBase):
         :param border: Whether to draw a border around the chart.
         :param keys: Optional keys to name each bar on the y-axis.
         :param gap: distance between bars. A value of None will auto-calculate (default).
+        :param show_values: Whether to annotate bars with their values.
 
         If the scale parameter is not specified, the maximum length of the bar is based on the
         available space. A chart with no borders, no axes, no keys or labels will have a bar
@@ -215,6 +217,7 @@ class BarChart(_BarChartBase):
                          border,
                          keys,
                          gap)
+        self._show_values = show_values
 
     def _render_all(
             self
@@ -287,7 +290,8 @@ class BarChart(_BarChartBase):
 
         # Now add the bars...
         for i, fn in enumerate(self._functions):
-            bar_len = min(int(fn() * int_w / scale), int_w)
+            sample = fn()
+            bar_len = min(int(sample * int_w / scale), int_w)
             y = start_y + (i * bar_size) + int(i * gap)
 
             # First draw the key if supplied
@@ -316,10 +320,29 @@ class BarChart(_BarChartBase):
                     if bar_len < value or size >= int_w:
                         break
                     last = value
+                # A gradient can end before the requested length of the bar.
+                bar_len = size
             else:
                 # Solid colour - just write the whole block out.
                 for line in range(bar_size):
                     self._write(self._char * bar_len, start_x, y + line, colour, bg=bg)
+
+            if self._show_values:
+                text = str(round(sample, 2))
+                if len(text) < bar_len:
+                    # Keep the colours even when a number spans two gradient bands.
+                    left = start_x + (bar_len - len(text)) // 2
+                    for x, char in enumerate(text, left):
+                        cell = self._canvas.get_from(x, y)
+                        if cell:
+                            self._write(char, x, y, cell[1], cell[2], cell[3])
+                else:
+                    # Leave a space after a short bar when there is room.
+                    offset = max(0, bar_len)
+                    if offset and offset + len(text) < int_w:
+                        offset += 1
+                    if offset + len(text) <= int_w:
+                        self._write(text, start_x + offset, y)
 
         return self._plain_image, self._colour_map
 

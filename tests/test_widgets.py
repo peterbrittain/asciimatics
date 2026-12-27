@@ -1526,6 +1526,40 @@ class TestWidgets(unittest.TestCase):
             "                                        \n" +
             "                                        \n")
 
+    def test_list_box_scrollbar_positions(self):
+        """
+        Check scrollbar clicks work even when the ListBox is only one row high.
+        """
+        for height, positions in [
+                (1, [(0, 0)]),
+                (2, [(0, 0), (1, 4)]),
+                (3, [(0, 0), (1, 2), (2, 3)])]:
+            with self.subTest(height=height):
+                screen = MagicMock(spec=Screen, colours=8, unicode_aware=False)
+                canvas = Canvas(screen, 3, 20, 0, 0)
+                scene = Scene([], -1)
+                form = Frame(canvas, canvas.height, canvas.width,
+                             has_border=False, can_scroll=False)
+                layout = Layout([100], fill_frame=True)
+                simple_list = ListBox(height, [(text, i) for i, text in enumerate("ABCDEF")],
+                                      add_scroll_bar=True)
+                form.add_layout(layout)
+                layout.add_widget(simple_list)
+                form.fix()
+                scene.add_effect(form)
+                form.reset()
+
+                for y, expected_start in positions:
+                    with self.subTest(y=y):
+                        simple_list.start_line = 1
+                        form.update(0)
+                        event = MouseEvent(19, y, MouseEvent.LEFT_CLICK)
+                        self.assertIsNone(form.process_event(event))
+                        self.assertEqual(simple_list.start_line, expected_start)
+                        self.assertEqual(simple_list.value, 0)
+                        form.update(1)
+                        self.assertEqual(canvas.get_from(0, 0)[0], ord("ABCDEF"[expected_start]))
+
     def test_multi_column_list_box_scrollbar(self):
         """
         Check MultiColumnListBox scrollbar works.
@@ -1570,14 +1604,27 @@ class TestWidgets(unittest.TestCase):
             "                                        \n" +
             "                                        \n")
 
-        # Check that search works
+        # Scroll to the last page without changing the selection.
+        self.process_mouse(form, [(39, 2, MouseEvent.LEFT_CLICK)])
+        form.update(0)
+        self.assertEqual(mc_list.value, 1)
+        self.assertEqual(mc_list.start_line, 1)
+        self.assertEqual(canvas.get_from(39, 2)[0], ord("O"))
+
+        # Scroll back to the first page.
+        self.process_mouse(form, [(39, 1, MouseEvent.LEFT_CLICK)])
+        form.update(0)
+        self.assertEqual(mc_list.value, 1)
+        self.assertEqual(mc_list.start_line, 0)
+
+        # Check that search works, revealing the last row and updating the scrollbar.
         self.process_keys(form, ["111"])
         form.update(0)
         self.assert_canvas_equals(
             canvas,
             "A  B                                  C \n" +
-            "11 222                              333O\n" +
-            "1112                                  3|\n" +
+            "11 222                              333|\n" +
+            "1112                                  3O\n" +
             "                                        \n" +
             "                                        \n" +
             "                                        \n" +
@@ -1585,6 +1632,50 @@ class TestWidgets(unittest.TestCase):
             "                                        \n" +
             "                                        \n" +
             "                                        \n")
+
+    def test_multi_column_list_box_scrollbar_without_titles(self):
+        """
+        Scrolling changes the visible rows, not the selected item.
+        """
+        screen = MagicMock(spec=Screen, colours=8, unicode_aware=False)
+        scene = Scene([], -1)
+        canvas = Canvas(screen, 10, 40, 0, 0)
+        form = Frame(canvas, canvas.height, canvas.width, has_border=False, can_scroll=False)
+        layout = Layout([100], fill_frame=True)
+        mc_list = MultiColumnListBox(
+            2, [0], [(["First"], 1), (["Middle"], 2), (["Last"], 3)],
+            add_scroll_bar=True, name="mc_list")
+        form.add_layout(layout)
+        layout.add_widget(mc_list)
+        form.fix()
+        scene.add_effect(form)
+        form.reset()
+        form.update(0)
+
+        self.process_mouse(form, [(39, 1, MouseEvent.LEFT_CLICK)])
+        form.update(0)
+        self.assertEqual(mc_list.value, 1)
+        self.assertEqual(mc_list.start_line, 1)
+        self.assertEqual(canvas.get_from(0, 1)[0], ord("L"))
+
+        # Keyboard selection should still reveal the selected item after scrolling.
+        mc_list.value = 3
+        self.process_mouse(form, [(39, 0, MouseEvent.LEFT_CLICK)])
+        form.update(0)
+        self.assertEqual(mc_list.value, 3)
+        self.assertEqual(mc_list.start_line, 0)
+
+        # Recalculating the layout should still make the current selection visible.
+        form.fix()
+        form.update(0)
+        self.assertEqual(mc_list.start_line, 1)
+        self.process_mouse(form, [(39, 0, MouseEvent.LEFT_CLICK)])
+        form.update(0)
+        self.assertEqual(mc_list.start_line, 0)
+        self.process_keys(form, [Screen.KEY_DOWN])
+        form.update(0)
+        self.assertEqual(mc_list.start_line, 1)
+        self.assertEqual(canvas.get_from(0, 1)[0], ord("L"))
 
     def test_disabled_layout(self):
         """
@@ -2808,6 +2899,54 @@ class TestWidgets(unittest.TestCase):
             "└──────────────────────────────────────┘\n")
         self.assertTrue(self._clicked)
 
+    def test_empty_fitted_dropdown_list(self):
+        """Empty fitted dropdowns can render, open and receive new options."""
+        for unicode_aware in (False, True):
+            for cleared in (False, True):
+                for above in (False, True):
+                    with self.subTest(unicode_aware=unicode_aware, cleared=cleared, above=above):
+                        screen = MagicMock(spec=Screen, colours=8, unicode_aware=unicode_aware)
+                        canvas = Canvas(screen, 10, 40, 0, 0)
+                        scene = Scene([], duration=-1)
+                        form = Frame(canvas, canvas.height, canvas.width)
+                        layout = Layout([1], fill_frame=True)
+                        form.add_layout(layout)
+                        if above:
+                            layout.add_widget(Divider(draw_line=False, height=7))
+                        on_change = MagicMock()
+                        dropdown = DropdownList([("Before", 1)] if cleared else [],
+                                                fit=True, on_change=on_change)
+                        layout.add_widget(dropdown)
+                        form.fix()
+                        scene.add_effect(form)
+                        scene.reset()
+                        if cleared:
+                            dropdown.options = []
+                        on_change.reset_mock()
+
+                        form.update(0)
+                        row = "".join(chr(canvas.get_from(x, 8 if above else 1)[0])
+                                      for x in range(canvas.width))
+                        self.assertIn("[  ]", row)
+                        self.assertIsNone(dropdown.value)
+
+                        self.process_keys(scene, [" "])
+                        self.assertEqual(len(scene.effects), 2)
+                        for effect in scene.effects:
+                            effect.update(1)
+                        self.process_keys(scene, [Screen.ctrl("m")])
+                        self.assertEqual(len(scene.effects), 1)
+                        self.assertIsNone(dropdown.value)
+                        on_change.assert_not_called()
+
+                        dropdown.options = [("After", 42)]
+                        dropdown.value = 42
+                        form.update(2)
+                        self.process_keys(scene, [" ", Screen.ctrl("m")])
+                        self.assertEqual(len(scene.effects), 1)
+                        self.assertEqual(dropdown.value, 42)
+                        on_change.assert_called_once_with()
+
     def test_dropdown_list_options(self):
         """
         Check DropdownList widget extra features work.
@@ -2984,6 +3123,26 @@ class TestWidgets(unittest.TestCase):
             canvas,
             "Password ****                           \n" +
             "                                        \n")
+
+    def test_wide_text_end_cursor(self):
+        """The insertion cursor remains visible when wide text fills the field."""
+        for widget in (Text(), TextBox(1)):
+            with self.subTest(widget=type(widget).__name__):
+                screen = MagicMock(spec=Screen, colours=8, unicode_aware=True)
+                canvas = Canvas(screen, 1, 4, 0, 0)
+                form = Frame(canvas, 1, 4, has_border=False, can_scroll=False)
+                layout = Layout([1])
+                form.add_layout(layout)
+                layout.add_widget(widget)
+                form.fix()
+                Scene([form], -1).reset()
+
+                self.process_keys(form, ["ab界"])
+                form.update(0)
+                char, _, attr, _ = canvas.get_from(3, 0)
+                self.assertEqual(char, ord(" "))
+                self.assertTrue(attr & Screen.A_REVERSE)
+                self.assertEqual(canvas.get_from(0, 0)[0], ord("b"))
 
     def test_change_values(self):
         """

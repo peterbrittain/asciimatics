@@ -189,7 +189,7 @@ class ParticleEmitter():
                     self.particles.append(new_particle)
 
         # Now draw them all
-        for particle in self.particles:
+        for particle in list(self.particles):
             # Clear our the old particle
             last = particle.last()
             if last is not None:
