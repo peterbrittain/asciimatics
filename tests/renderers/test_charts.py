@@ -10,6 +10,36 @@ def fn(x):
 
 
 class TestBarChart(unittest.TestCase):
+    def test_live_values(self):
+        """The bar and its label share one sample, even above the scale."""
+        samples = iter([12, 3, 0, 1.5])
+        chart = BarChart(1, 8, [lambda: next(samples)], scale=8, axes=BarChart.NONE,
+                         border=False, show_values=True)
+        for expected in ("###12###", "#3#     ", "0       ", "# 1.5   "):
+            self.assertEqual(str(chart), expected)
+
+    def test_value_precision(self):
+        """Round only the label, leaving the length based on the original value."""
+        chart = BarChart(2, 12, [fn(10.126789), fn(9.99999)], border=False,
+                         axes=BarChart.NONE, show_values=True)
+        self.assertEqual(str(chart), "##10.13###  \n##10.0###   ")
+
+    def test_short_bars_keep_their_end(self):
+        """Use the space after a short bar, or leave the bar intact."""
+        for width, expected in ((4, "# 1 "), (2, "#1"), (1, "#")):
+            with self.subTest(width=width):
+                chart = BarChart(1, width, [fn(1)], axes=BarChart.NONE,
+                                 border=False, show_values=True)
+                self.assertEqual(str(chart), expected)
+
+    def test_values_preserve_gradient(self):
+        gradient = [(6, Screen.COLOUR_BLUE, Screen.COLOUR_WHITE), (12, Screen.COLOUR_RED)]
+        plain = BarChart(7, 19, [fn(12)], scale=12, gradient=gradient)
+        chart = BarChart(7, 19, [fn(12)], scale=12, gradient=gradient, show_values=True)
+        image, colours = chart.rendered_text
+        self.assertIn("#####12#####", image[2])
+        self.assertEqual(colours, plain.rendered_text[1])
+
     def test_defaults(self):
         renderer = BarChart(7, 17, [fn(10), fn(5)])
         expected = (
