@@ -1526,6 +1526,40 @@ class TestWidgets(unittest.TestCase):
             "                                        \n" +
             "                                        \n")
 
+    def test_list_box_scrollbar_positions(self):
+        """
+        Check scrollbar clicks work even when the ListBox is only one row high.
+        """
+        for height, positions in [
+                (1, [(0, 0)]),
+                (2, [(0, 0), (1, 4)]),
+                (3, [(0, 0), (1, 2), (2, 3)])]:
+            with self.subTest(height=height):
+                screen = MagicMock(spec=Screen, colours=8, unicode_aware=False)
+                canvas = Canvas(screen, 3, 20, 0, 0)
+                scene = Scene([], -1)
+                form = Frame(canvas, canvas.height, canvas.width,
+                             has_border=False, can_scroll=False)
+                layout = Layout([100], fill_frame=True)
+                simple_list = ListBox(height, [(text, i) for i, text in enumerate("ABCDEF")],
+                                      add_scroll_bar=True)
+                form.add_layout(layout)
+                layout.add_widget(simple_list)
+                form.fix()
+                scene.add_effect(form)
+                form.reset()
+
+                for y, expected_start in positions:
+                    with self.subTest(y=y):
+                        simple_list.start_line = 1
+                        form.update(0)
+                        event = MouseEvent(19, y, MouseEvent.LEFT_CLICK)
+                        self.assertIsNone(form.process_event(event))
+                        self.assertEqual(simple_list.start_line, expected_start)
+                        self.assertEqual(simple_list.value, 0)
+                        form.update(1)
+                        self.assertEqual(canvas.get_from(0, 0)[0], ord("ABCDEF"[expected_start]))
+
     def test_multi_column_list_box_scrollbar(self):
         """
         Check MultiColumnListBox scrollbar works.
