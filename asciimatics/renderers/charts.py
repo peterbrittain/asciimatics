@@ -190,9 +190,7 @@ class BarChart(_BarChartBase):
         :param border: Whether to draw a border around the chart.
         :param keys: Optional keys to name each bar on the y-axis.
         :param gap: distance between bars. A value of None will auto-calculate (default).
-        :param show_values: Centre the value in the bar, rounded to at most two
-            decimal places. Short bars show the value after the bar if it fits.
-            The last block always marks the end of the bar.
+        :param show_values: Whether to annotate bars with their values.
 
         If the scale parameter is not specified, the maximum length of the bar is based on the
         available space. A chart with no borders, no axes, no keys or labels will have a bar
