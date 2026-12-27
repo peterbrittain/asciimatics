@@ -39,11 +39,10 @@ When playing animations, asciimatics will try to redraw the Screen 20 times a
 second.  Each iteration of the loop produces a new frame (no relation to the
 widget class `Frame`) and increments the frame counter.
 
-This counter is passed as the `frame_no` parameter on 
-:py:meth:`~.Effect.update` to every `Effect` and so can be used to time the
-animation.  For example, if you only want the Effect to do something every
-half a second, you could wait for `frame_no` to increase by 10 before doing
-the next update.
+On a refresh, the Screen passes this counter to :py:meth:`~.Effect.update` as
+``frame_no``, starting at 1 for each Scene.  The Screen can skip refreshes,
+so consecutive calls may be several frames apart.  For example, to update
+an Effect every half a second, wait for ``frame_no`` to increase by 10.
 
 This is also the counter that determines when to start/stop an `Effect` based
 on the `start_frame` and `stop_frame` properties on each `Effect`.  Specifying
@@ -148,11 +147,12 @@ low-power (e.g. SOC) systems where you need to keep CPU usage to a minimum for
 a widget-based UI.  In this case, you can use the ``reduce_cpu`` parameter
 when constructing your :py:obj:`.Frame`.
 
-The other case, is actually the opposite problem - you may find that
-asciimatics is being too conservative and you need to refresh the ``Screen``
-before it thinks you need to do so.  In this case, you can simply force its hand
-by calling :py:meth:`.force_update`, which will force a full refresh of the
-``Screen`` next time that :py:meth:`.draw_next_frame` is called.
+If you need a refresh sooner than scheduled, call :py:meth:`.force_update`.
+This updates the Effects on the next call to :py:meth:`.draw_next_frame`.
+To repaint even the unchanged parts of the Screen, use
+``screen.force_update(full_refresh=True)``.
+
+For details of how Effects request updates, see :ref:`scene-updates`.
 
 Using async frameworks
 ----------------------

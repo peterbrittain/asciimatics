@@ -118,3 +118,32 @@ The same workflow checks the package with mypy.  To run that check locally:
 
 See the `test workflow <https://github.com/peterbrittain/asciimatics/blob/master/.github/workflows/test.yml>`_
 for the Python versions and test commands currently used in CI.
+
+.. _scene-updates:
+
+How the Screen schedules Effects
+--------------------------------
+
+When you add an :py:obj:`.Effect` to a :py:obj:`.Scene`, the Scene registers itself
+with the Effect.  Use :py:meth:`~.Effect.reset` to initialise any state that needs
+to start afresh each time the Scene plays.  When switching Scenes,
+:py:meth:`~.Scene.exit` calls ``save()`` on each Effect that provides it.
+
+:py:meth:`~.Screen.draw_next_frame` offers input to the Effects in reverse order,
+starting with the topmost Effect.  It then advances the frame counter, even if
+the Screen can skip drawing.  This lets a Scene reach its duration while idle.
+
+The Screen calls :py:meth:`~.Effect.update` from back to front on the first
+frame and on each scheduled or forced refresh.  Input also triggers a refresh.
+Put your drawing code in ``_update(frame_no)``.  The base class calls it from
+``start_frame`` up to, but excluding, a non-zero ``stop_frame``.
+
+Each Effect can request its next update by returning a number of frames from
+:py:attr:`~.Effect.frame_update_count`.  The default is 1.  Return 0 if you
+don't need regular updates.  The shortest positive interval applies to the
+whole Scene, so another Effect can cause yours to run sooner.
+
+For example, :py:obj:`.Print` with ``speed=4`` draws on frames 4, 8 and so on.
+On frame 1 it asks for an update in 3 frames.  If a key press triggers an
+update on frame 2, it asks for an update in 2 frames.  Either way, the next
+image is due on frame 4.
