@@ -1,5 +1,6 @@
 """This module defines a datepicker widget"""
 from __future__ import annotations
+from calendar import monthrange
 from datetime import date, datetime
 from typing import Callable, Optional
 from asciimatics.exceptions import InvalidFields
@@ -51,10 +52,11 @@ class _DatePickerPopup(_TempPopup):
         layout.add_widget(self._years, 4)
         self.fix()
 
-        # Set up the correct time.
-        self._years.value = min(year_range, key=lambda year: abs(year - now.year))
-        self._months.value = parent.value.month
-        self._days.value = parent.value.day
+        # Keep the initial date valid if the year range excludes the selected leap year.
+        year = min(year_range, key=lambda candidate: abs(candidate - now.year))
+        self._years.value = year
+        self._months.value = now.month
+        self._days.value = min(now.day, monthrange(year, now.month)[1])
 
     def _check_date(self, value: int):
         try:

@@ -66,7 +66,7 @@ class Text(Widget):
         self._start_column += _find_min_start(self._value[self._start_column:self._column + 1],
                                               self.width,
                                               self._frame.canvas.unicode_aware,
-                                              self._column >= self.string_len(self._value))
+                                              self._column >= len(self._value))
 
         # Render visible portion of the text.
         (colour, attr, background) = self._pick_colours("readonly" if self._readonly else "edit_text")
