@@ -298,7 +298,7 @@ class TextBox(Widget):
         """
         if self._reflowed_text_cache is None:
             assert self._frame
-            if self._line_wrap:
+            if self._line_wrap and self.width > 1:
                 self._reflowed_text_cache = []
                 limit = self._w - self._offset
                 for i, line in enumerate(self._value):
