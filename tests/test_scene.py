@@ -40,15 +40,16 @@ class TestScene(unittest.TestCase):
         effect1 = MockEffect()
         effect2 = MockEffect()
         scene = Scene([effect1, effect2], duration=10)
-        scene.process_event(MouseEvent(10, 5, 0))
+        event = MouseEvent(10, 5, 0)
+        self.assertIs(scene.process_event(event), event)
         self.assertTrue(effect1.event_called)
         self.assertTrue(effect2.event_called)
 
-        # Check that the scene passes stops event processing when required
+        # Check that the scene stops passing on a consumed event
         effect1 = MockEffect()
         effect2 = MockEffect(swallow=True)
         scene = Scene([effect1, effect2], duration=10)
-        scene.process_event(MouseEvent(10, 5, 0))
+        self.assertIsNone(scene.process_event(event))
         self.assertFalse(effect1.event_called)
         self.assertTrue(effect2.event_called)
 

@@ -107,7 +107,7 @@ class Scene():
         for effect in reversed(self._effects):
             new_event = effect.process_event(event)
             if new_event is None:
-                break
+                return None
             event = new_event
         return event
 
