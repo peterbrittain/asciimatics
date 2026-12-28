@@ -63,6 +63,7 @@ class _DropdownPopup(_TempPopup):
         self._list.value = parent.value
 
     def _link(self):
+        assert self._list.selected_index is not None
         self._field.value = self._list.options[self._list.selected_index][0]
 
     def _on_close(self, cancelled: bool):

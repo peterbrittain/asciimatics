@@ -222,15 +222,15 @@ class _BaseListBox(Widget, metaclass=ABCMeta):
             self._start_line = new_value
 
     @property
-    def selected_index(self):
+    def selected_index(self) -> Optional[int]:
         """
-        The index of the selected option in this list, or -1 if there are no options.
+        The index of the selected option in this list, or None if there are no options.
         """
-        return self._line if self._options else -1
+        return self._line if self._options else None
 
     @selected_index.setter
-    def selected_index(self, new_value):
-        if 0 <= new_value < len(self._options):
+    def selected_index(self, new_value: Optional[int]):
+        if new_value is not None and 0 <= new_value < len(self._options):
             self.value = self._options[new_value][1]
 
     @property

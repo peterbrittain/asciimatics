@@ -3666,9 +3666,9 @@ class TestWidgets(unittest.TestCase):
                 form.reset()
 
                 # An empty list has no selection and ignores attempts to set one.
-                self.assertEqual(list_box.selected_index, -1)
+                self.assertIsNone(list_box.selected_index)
                 list_box.selected_index = 0
-                self.assertEqual(list_box.selected_index, -1)
+                self.assertIsNone(list_box.selected_index)
                 self.assertIsNone(list_box.value)
 
                 # The index is the position in the options, not the value of the option.
@@ -3686,8 +3686,8 @@ class TestWidgets(unittest.TestCase):
                 form.update(0)
                 self.assert_canvas_equals(canvas, "C         \nD         \n")
 
-                # Values outside the list are ignored.
-                for index in (-1, 4):
+                # None and values outside the list are ignored.
+                for index in (None, -1, 4):
                     list_box.selected_index = index
                     self.assertEqual(list_box.selected_index, 3)
 
@@ -3699,7 +3699,7 @@ class TestWidgets(unittest.TestCase):
                 self.assert_canvas_equals(canvas, "E         \nF         \n")
 
                 list_box.options = []
-                self.assertEqual(list_box.selected_index, -1)
+                self.assertIsNone(list_box.selected_index)
 
     def test_list_box_color_options(self):
         """
