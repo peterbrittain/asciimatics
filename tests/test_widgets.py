@@ -3644,6 +3644,63 @@ class TestWidgets(unittest.TestCase):
 
         self.assertEqual(listbox.options, options)
 
+    def test_list_box_selected_index(self):
+        """
+        Check the selected_index property works as expected.
+        """
+        for list_class, args, wrap in [
+                (ListBox, [], str),
+                (MultiColumnListBox, [[0]], lambda x: [x])]:
+            with self.subTest(list_class=list_class.__name__):
+                screen = MagicMock(spec=Screen, colours=8, unicode_aware=False)
+                canvas = Canvas(screen, 2, 10, 0, 0)
+                scene = Scene([], -1)
+                form = Frame(canvas, canvas.height, canvas.width, has_border=False, can_scroll=False)
+                layout = Layout([100], fill_frame=True)
+                form.add_layout(layout)
+                on_change = MagicMock()
+                list_box = list_class(2, *args, options=[], on_change=on_change)
+                layout.add_widget(list_box)
+                form.fix()
+                scene.add_effect(form)
+                form.reset()
+
+                # An empty list has no selection and ignores attempts to set one.
+                self.assertEqual(list_box.selected_index, -1)
+                list_box.selected_index = 0
+                self.assertEqual(list_box.selected_index, -1)
+                self.assertIsNone(list_box.value)
+
+                # The index is the position in the options, not the value of the option.
+                list_box.options = [(wrap(x), x) for x in "ABCD"]
+                self.assertEqual(list_box.selected_index, 0)
+                self.process_keys(form, [Screen.KEY_DOWN])
+                self.assertEqual(list_box.selected_index, 1)
+
+                # Setting it is the same as picking that option - so notify and scroll to it.
+                on_change.reset_mock()
+                list_box.selected_index = 3
+                self.assertEqual(list_box.selected_index, 3)
+                self.assertEqual(list_box.value, "D")
+                on_change.assert_called_once_with()
+                form.update(0)
+                self.assert_canvas_equals(canvas, "C         \nD         \n")
+
+                # Values outside the list are ignored.
+                for index in (-1, 4):
+                    list_box.selected_index = index
+                    self.assertEqual(list_box.selected_index, 3)
+
+                # It tracks the selected option when the list changes and can follow the end of it.
+                list_box.options = [(wrap(x), x) for x in "BCDEF"]
+                self.assertEqual(list_box.selected_index, 2)
+                list_box.selected_index = len(list_box.options) - 1
+                form.update(1)
+                self.assert_canvas_equals(canvas, "E         \nF         \n")
+
+                list_box.options = []
+                self.assertEqual(list_box.selected_index, -1)
+
     def test_list_box_color_options(self):
         """
         Check setting listbox options with inline colors works as expected.

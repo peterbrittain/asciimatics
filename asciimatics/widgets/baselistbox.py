@@ -222,6 +222,18 @@ class _BaseListBox(Widget, metaclass=ABCMeta):
             self._start_line = new_value
 
     @property
+    def selected_index(self):
+        """
+        The index of the selected option in this list, or -1 if there are no options.
+        """
+        return self._line if self._options else -1
+
+    @selected_index.setter
+    def selected_index(self, new_value):
+        if 0 <= new_value < len(self._options):
+            self.value = self._options[new_value][1]
+
+    @property
     def value(self):
         """
         The current value for this list box.

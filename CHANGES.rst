@@ -9,6 +9,7 @@ LATEST
 - Added Typewriter renderer.
 - Added border option to PopupMenu.
 - Added scrolling of truncated text to ListBox and MulticolumnListBox.
+- Added selected_index property to ListBox and MultiColumnListBox.
 - Added ability for StaticRenderers to use DynamicRenders as input.
 - Added reset() to Renderers.
 - Added mouse scroll wheel support.
