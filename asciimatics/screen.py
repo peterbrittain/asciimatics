@@ -538,7 +538,7 @@ class _AbstractCanvas(metaclass=ABCMeta):
         self._y = 0
 
         # dictionary cache for colour blending
-        self._blends: dict[tuple, int] = {}
+        self._blends: dict[tuple[int, int], tuple[int, int]] = {}
 
         # Reset the screen ready to go...
         self.reset()
@@ -839,10 +839,11 @@ class _AbstractCanvas(metaclass=ABCMeta):
         if old is None:
             return new
 
-        # Check colour blend cache for a quick answer.
-        key = (min(new, old), max(new, old))
-        if key in self._blends:
-            return self._blends[key]
+        # Cache only the most recent ratio for each ordered pair of colours.
+        key = (new, old)
+        cached = self._blends.get(key)
+        if cached is not None and cached[0] == ratio:
+            return cached[1]
 
         # No quick answer - do it the long way...  First lookup the RGB values
         # for both colours and blend.
@@ -868,7 +869,7 @@ class _AbstractCanvas(metaclass=ABCMeta):
                 match = c
 
         # Save off the answer and return it
-        self._blends[key] = match
+        self._blends[key] = (ratio, match)
         return match
 
     def highlight(self,
