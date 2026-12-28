@@ -537,8 +537,6 @@ class _AbstractCanvas(metaclass=ABCMeta):
         self._x = 0
         self._y = 0
 
-        self._cached_blend: Optional[Callable[[Optional[int], Optional[int], int], Optional[int]]] = None
-
         # Reset the screen ready to go...
         self.reset()
 
@@ -823,13 +821,21 @@ class _AbstractCanvas(metaclass=ABCMeta):
             if len(current) > 0:
                 self.print_at(current, x + offset, y, colour, attr, bg, transparent)
 
-    def _blend(self, new: Optional[int], old: Optional[int], ratio: int) -> Optional[int]:
+    @staticmethod
+    @lru_cache(256)
+    def _blend(new: Optional[int],
+               old: Optional[int],
+               ratio: int,
+               palette: bytes,
+               colours: int) -> Optional[int]:
         """
         Blend the new colour with the old according to the ratio.
 
         :param new: The new colour (or None if not required).
         :param old: The old colour.
-        :param ratio: The ratio to blend new and old
+        :param ratio: The ratio to blend new and old.
+        :param palette: RGB values for the canvas.
+        :param colours: The number of colours the canvas supports.
         :returns: the new colour index to use for the required blend.
         """
         # Don't bother blending if none is required.
@@ -839,8 +845,8 @@ class _AbstractCanvas(metaclass=ABCMeta):
             return new
 
         # Look up the RGB values for both colours and blend.
-        (r1, g1, b1) = self.palette[new * 3:new * 3 + 3]
-        (r2, g2, b2) = self.palette[old * 3:old * 3 + 3]
+        (r1, g1, b1) = palette[new * 3:new * 3 + 3]
+        (r2, g2, b2) = palette[old * 3:old * 3 + 3]
 
         # Helper function to blend RGB values.
         def f(c1, c2):
@@ -853,8 +859,8 @@ class _AbstractCanvas(metaclass=ABCMeta):
         # Now do the reverse lookup...
         nearest: float = (256**2) * 3
         match = 0
-        for c in range(self.colours):
-            (rc, gc, bc) = self.palette[c * 3:c * 3 + 3]
+        for c in range(colours):
+            (rc, gc, bc) = palette[c * 3:c * 3 + 3]
             diff = sqrt(((rc - r) * 0.3)**2 + ((gc - g) * 0.59)**2 + ((bc - b) * 0.11)**2)
             if diff < nearest:
                 nearest = diff
@@ -886,9 +892,8 @@ class _AbstractCanvas(metaclass=ABCMeta):
         defined in the Screen class.  If fg or bg are None that means don't
         change the foreground/background as appropriate.
         """
-        # Cache blends on first use so the cache never holds other canvases alive.
-        if self._cached_blend is None:
-            self._cached_blend = lru_cache(256)(self._blend)
+        # Key the cache by palette values so it never retains a canvas or screen.
+        palette = bytes(self.palette)
 
         # Convert to buffer coordinates
         y -= self._start_line
@@ -901,8 +906,8 @@ class _AbstractCanvas(metaclass=ABCMeta):
                     continue
 
                 old = self._buffer.get(x + i, y + j)
-                new_bg = self._cached_blend(bg, old[3], blend)
-                new_fg = self._cached_blend(fg, old[1], blend)
+                new_bg = self._blend(bg, old[3], blend, palette, self.colours)
+                new_fg = self._blend(fg, old[1], blend, palette, self.colours)
                 self._buffer.set(x + i, y + j, (old[0], new_fg, old[2], new_bg, old[4]))
 
     def is_visible(self, x: int, y: int) -> bool:

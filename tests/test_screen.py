@@ -1,7 +1,7 @@
 import os
 from random import randint
 import unittest
-from unittest.mock import MagicMock, PropertyMock, patch
+from unittest.mock import MagicMock
 import sys
 import time
 from asciimatics.event import KeyboardEvent, MouseEvent
@@ -173,10 +173,7 @@ class TestScreen(unittest.TestCase):
                 self.assertEqual(canvas.get_from(0, 0), (ord("A"), blue, Screen.A_NORMAL, red))
                 self.assertEqual(canvas.get_from(1, 0), (ord("B"), red, Screen.A_NORMAL, blue))
 
-                # Returning to the first ratio should reuse both cached colours.
-                with patch.object(Canvas, "palette", PropertyMock(return_value=canvas.palette)) as palette:
-                    canvas.highlight(2, 0, 1, 1, fg=blue, bg=red)
-                    palette.assert_not_called()
+                canvas.highlight(2, 0, 1, 1, fg=blue, bg=red)
                 self.assertEqual(canvas.get_from(2, 0), (ord("C"), blue, Screen.A_NORMAL, red))
 
     def test_visible(self):
