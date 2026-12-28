@@ -8,7 +8,7 @@ import struct
 import sys
 import time
 from abc import ABCMeta, abstractmethod
-from functools import update_wrapper, partial
+from functools import cached_property, lru_cache, partial, update_wrapper
 from itertools import zip_longest
 from locale import getlocale
 from logging import getLogger
@@ -537,9 +537,6 @@ class _AbstractCanvas(metaclass=ABCMeta):
         self._x = 0
         self._y = 0
 
-        # dictionary cache for colour blending
-        self._blends: dict[tuple[int, int], tuple[int, int]] = {}
-
         # Reset the screen ready to go...
         self.reset()
 
@@ -824,7 +821,12 @@ class _AbstractCanvas(metaclass=ABCMeta):
             if len(current) > 0:
                 self.print_at(current, x + offset, y, colour, attr, bg, transparent)
 
-    def _blend(self, new: Optional[int], old: Optional[int], ratio: int) -> Optional[int]:
+    @cached_property
+    def _blend(self) -> Callable[[Optional[int], Optional[int], int], Optional[int]]:
+        # Cache (new, old, ratio) per canvas so the cache cannot keep old screens alive.
+        return lru_cache(256)(self._blend_colours)
+
+    def _blend_colours(self, new: Optional[int], old: Optional[int], ratio: int) -> Optional[int]:
         """
         Blend the new colour with the old according to the ratio.
 
@@ -839,14 +841,7 @@ class _AbstractCanvas(metaclass=ABCMeta):
         if old is None:
             return new
 
-        # Cache only the most recent ratio for each ordered pair of colours.
-        key = (new, old)
-        cached = self._blends.get(key)
-        if cached is not None and cached[0] == ratio:
-            return cached[1]
-
-        # No quick answer - do it the long way...  First lookup the RGB values
-        # for both colours and blend.
+        # Look up the RGB values for both colours and blend.
         (r1, g1, b1) = self.palette[new * 3:new * 3 + 3]
         (r2, g2, b2) = self.palette[old * 3:old * 3 + 3]
 
@@ -868,8 +863,6 @@ class _AbstractCanvas(metaclass=ABCMeta):
                 nearest = diff
                 match = c
 
-        # Save off the answer and return it
-        self._blends[key] = (ratio, match)
         return match
 
     def highlight(self,
