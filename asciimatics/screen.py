@@ -8,7 +8,7 @@ import struct
 import sys
 import time
 from abc import ABCMeta, abstractmethod
-from functools import cached_property, lru_cache, partial, update_wrapper
+from functools import lru_cache, partial, update_wrapper
 from itertools import zip_longest
 from locale import getlocale
 from logging import getLogger
@@ -537,6 +537,8 @@ class _AbstractCanvas(metaclass=ABCMeta):
         self._x = 0
         self._y = 0
 
+        self._cached_blend: Optional[Callable[[Optional[int], Optional[int], int], Optional[int]]] = None
+
         # Reset the screen ready to go...
         self.reset()
 
@@ -821,12 +823,7 @@ class _AbstractCanvas(metaclass=ABCMeta):
             if len(current) > 0:
                 self.print_at(current, x + offset, y, colour, attr, bg, transparent)
 
-    @cached_property
-    def _blend(self) -> Callable[[Optional[int], Optional[int], int], Optional[int]]:
-        # Cache (new, old, ratio) per canvas so the cache cannot keep old screens alive.
-        return lru_cache(256)(self._blend_colours)
-
-    def _blend_colours(self, new: Optional[int], old: Optional[int], ratio: int) -> Optional[int]:
+    def _blend(self, new: Optional[int], old: Optional[int], ratio: int) -> Optional[int]:
         """
         Blend the new colour with the old according to the ratio.
 
@@ -889,6 +886,10 @@ class _AbstractCanvas(metaclass=ABCMeta):
         defined in the Screen class.  If fg or bg are None that means don't
         change the foreground/background as appropriate.
         """
+        # Cache blends on first use so the cache never holds other canvases alive.
+        if self._cached_blend is None:
+            self._cached_blend = lru_cache(256)(self._blend)
+
         # Convert to buffer coordinates
         y -= self._start_line
         for i in range(w):
@@ -900,8 +901,8 @@ class _AbstractCanvas(metaclass=ABCMeta):
                     continue
 
                 old = self._buffer.get(x + i, y + j)
-                new_bg = self._blend(bg, old[3], blend)
-                new_fg = self._blend(fg, old[1], blend)
+                new_bg = self._cached_blend(bg, old[3], blend)
+                new_fg = self._cached_blend(fg, old[1], blend)
                 self._buffer.set(x + i, y + j, (old[0], new_fg, old[2], new_bg, old[4]))
 
     def is_visible(self, x: int, y: int) -> bool:
