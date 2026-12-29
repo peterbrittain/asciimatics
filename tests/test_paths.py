@@ -106,6 +106,21 @@ class TestPaths(unittest.TestCase):
         second.move_round_to(points, 24)
         self.assert_path_equals(second, positions)
 
+    def test_next_pos_after_finished_returns_last_position(self):
+        path = Path()
+        path.jump_to(10, 10)
+        path.wait(1)
+        self.assertEqual(path.next_pos(), (10, 10))
+        self.assertEqual(path.next_pos(), (10, 10))
+        self.assertTrue(path.is_finished())
+        # Calling again must not raise IndexError.
+        self.assertEqual(path.next_pos(), (10, 10))
+
+    def test_next_pos_on_empty_path_returns_current_position(self):
+        path = Path()
+        self.assertTrue(path.is_finished())
+        self.assertEqual(path.next_pos(), (0, 0))
+
     def test_dynamic_path(self):
         """
         Check a dynamic path works as expected.
