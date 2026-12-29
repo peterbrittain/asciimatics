@@ -17,3 +17,9 @@ _Please add any further information about the fix if it is not obvious from the 
 Any other comments?
 -------------------
 _If there is anything else you feel you need to add, please do so here!_
+
+Human approval
+--------------
+**It is not sustainable to maintain this open source project if PRs arrive without thorough human review.  Continued abuse of this requirement will force the maintainer to stop maintaining the repository.**
+
+- [ ] A human has reviewed this change and explicitly approved submitting this PR (required, including for AI-assisted PRs).

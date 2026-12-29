@@ -1,0 +1,30 @@
+name: Human approval check
+
+on:
+  pull_request_target:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  pull-requests: read
+
+jobs:
+  human-approval:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require ticked human-approval checkbox
+        env:
+          BODY: ${{ github.event.pull_request.body }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          AUTHOR_TYPE: ${{ github.event.pull_request.user.type }}
+        run: |
+          # Automation bots are exempt, but AI agents are not.  Human accounts are
+          # always checked, as AI-assisted PRs can't be told apart from others.
+          ai_agents='^(copilot|copilot-swe-agent|claude|cursor|devin-ai-integration|google-labs-jules|chatgpt-codex-connector)(\[bot\])?$'
+          if [ "$AUTHOR_TYPE" = "Bot" ] && ! printf '%s' "$AUTHOR" | grep -Eiq "$ai_agents"; then
+            echo "Automation bot $AUTHOR: no approval needed."
+            exit 0
+          fi
+          if ! printf '%s' "$BODY" | grep -Eq '^- \[[xX]\] A human has reviewed this change'; then
+            echo "::error::Tick the 'Human approval' checkbox to confirm a human reviewed and approved this PR."
+            exit 1
+          fi
