@@ -22,6 +22,7 @@ LATEST
 - Avoided TextBox wrapping hangs by skipping reflow in columns narrower than two cells.
 - Fixed fitted DropdownList widgets crashing when their options are empty.
 - Preserve caller-owned spline control points when recording Path animations.
+- Various other fixes - see git log.
 
 1.15.0
 ------
