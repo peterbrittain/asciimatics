@@ -3,9 +3,6 @@ CHANGE HISTORY
 
 LATEST
 ------
-- Avoided TextBox wrapping hangs by skipping reflow in columns narrower than two cells.
-- Fixed fitted DropdownList widgets crashing when their options are empty.
-- Preserve caller-owned spline control points when recording Path animations.
 - Added Typewriter renderer.
 - Added border option to PopupMenu.
 - Added scrolling of truncated text to ListBox and MulticolumnListBox.
@@ -14,14 +11,17 @@ LATEST
 - Added reset() to Renderers.
 - Added mouse scroll wheel support.
 - Added type hints to source code.
-- Fixed double-width alignment issues on DropdownList.
 - Improved TextBox line wrapping to break on word boundaries.
+- Fixed double-width alignment issues on DropdownList.
 - Fixed logic for highlighting selected widget controls without focus.
 - Fixed grapheme logic for unicode characters.
 - Fixed negative indexing losing the final character of ColouredText raw strings (#407).
 - Fixed table-cell truncation for narrow columns and Unicode text.
 - Fixed AnsiTerminalParser dropping text between OS commands (e.g. OSC 8 hyperlinks).
 - Kept the end cursor visible in Text and TextBox when wide characters fill the field.
+- Avoided TextBox wrapping hangs by skipping reflow in columns narrower than two cells.
+- Fixed fitted DropdownList widgets crashing when their options are empty.
+- Preserve caller-owned spline control points when recording Path animations.
 
 1.15.0
 ------
