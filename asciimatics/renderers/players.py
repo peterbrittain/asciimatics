@@ -231,8 +231,8 @@ class AsciinemaPlayer(AbstractScreenPlayer):
     """
     Renderer to play terminal recordings created by asciinema.
 
-    This only supports the version 2 file format.  Use the max_delay setting to speed up human
-    interactions (i.e. to reduce delays from typing).
+    This only supports the version 2 file format and plays output events on a fixed-size canvas.
+    Use the max_delay setting to speed up human interactions (i.e. to reduce delays from typing).
 
     In order to tidy up files, this must be used as a context manager (i.e. using `with`).
     """
@@ -264,6 +264,11 @@ class AsciinemaPlayer(AbstractScreenPlayer):
         super().__init__(f, height, width)
         self._max_delay = max_delay
 
+    def reset(self):
+        super().reset()
+        # The first line is the header, not a timed playback event.
+        self._file.readline()
+
     def _render_now(self) -> Tuple[List[str], List[List[Tuple[Optional[int], Optional[int], Optional[int]]]]]:
         self._counter += 0.05
         if self._counter >= self._next:
@@ -272,14 +277,16 @@ class AsciinemaPlayer(AbstractScreenPlayer):
                 self._buffer = None
             while True:
                 try:
-                    self._next, _, self._buffer = json.loads(self._file.readline())
+                    self._next, code, data = json.loads(self._file.readline())
+                    # Only output events represent text written to the terminal.
                     if self._next > self._counter:
+                        self._buffer = data if code == "o" else None
                         # Speed up playback if requested.
                         if self._max_delay and self._next - self._counter > self._max_delay:
                             self._counter = self._next - self._max_delay
                         break
-                    if self._buffer:
-                        self._play_content(self._buffer)
+                    if code == "o" and data:
+                        self._play_content(data)
                 except ValueError:
                     # Python 3 raises a subclass of this error, so will also be caught.
                     break
