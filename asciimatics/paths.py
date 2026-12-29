@@ -93,11 +93,13 @@ class Path(_AbstractPath):
         """
         :return: The next position tuple (x, y) for the Sprite on this path.
         """
-        if self._index <= len(self._steps):
+        if self._index < len(self._steps):
             result = self._steps[self._index]
             self._index += 1
-        else:
+        elif self._steps:
             result = self._steps[-1]
+        else:
+            result = (self._rec_x, self._rec_y)
         return result
 
     def is_finished(self) -> bool:
