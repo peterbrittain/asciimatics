@@ -1,8 +1,7 @@
 name: Human approval check
 
 on:
-  pull_request:
-    types: [opened, edited, reopened, synchronize]
+  workflow_call:
 
 permissions: {}
 
