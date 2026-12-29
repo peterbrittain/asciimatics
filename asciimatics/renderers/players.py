@@ -279,15 +279,14 @@ class AsciinemaPlayer(AbstractScreenPlayer):
                 try:
                     self._next, code, data = json.loads(self._file.readline())
                     # Only output events represent text written to the terminal.
-                    self._buffer = data if code == "o" else None
                     if self._next > self._counter:
+                        self._buffer = data if code == "o" else None
                         # Speed up playback if requested.
                         if self._max_delay and self._next - self._counter > self._max_delay:
                             self._counter = self._next - self._max_delay
                         break
-                    if self._buffer:
-                        self._play_content(self._buffer)
-                    self._buffer = None
+                    if code == "o" and data:
+                        self._play_content(data)
                 except ValueError:
                     # Python 3 raises a subclass of this error, so will also be caught.
                     break
