@@ -312,31 +312,31 @@ class AnsiTerminalParser(Parser):
                         results.append((self._state.last_offset, Parser.DELETE_LINE, 2))
                 elif match.group(3) == "P":
                     # This is a character delete sequence.  Parameter defines how many to delete.
-                    param = 1 if match.group(2) == "" else int(match.group(2))
+                    param = int(match.group(2) or "0") or 1
                     results.append((self._state.last_offset, Parser.DELETE_CHARS, param))
                 elif match.group(3) == "A":
                     # Move cursor up.  Parameter defines how far to move..
-                    param = 1 if match.group(2) == "" else int(match.group(2))
+                    param = int(match.group(2) or "0") or 1
                     results.append((self._state.last_offset, Parser.MOVE_RELATIVE, (0, -param)))
                 elif match.group(3) == "B":
                     # Move cursor down.  Parameter defines how far to move..
-                    param = 1 if match.group(2) == "" else int(match.group(2))
+                    param = int(match.group(2) or "0") or 1
                     results.append((self._state.last_offset, Parser.MOVE_RELATIVE, (0, param)))
                 elif match.group(3) == "C":
                     # Move cursor forwards.  Parameter defines how far to move..
-                    param = 1 if match.group(2) == "" else int(match.group(2))
+                    param = int(match.group(2) or "0") or 1
                     results.append((self._state.last_offset, Parser.MOVE_RELATIVE, (param, 0)))
                 elif match.group(3) == "D":
                     # Move cursor backwards.  Parameter defines how far to move..
-                    param = 1 if match.group(2) == "" else int(match.group(2))
+                    param = int(match.group(2) or "0") or 1
                     results.append((self._state.last_offset, Parser.MOVE_RELATIVE, (-param, 0)))
                 elif match.group(3) == "H":
                     # Move cursor to specified position.
                     x, y = 0, 0
                     params = match.group(2).split(";")
-                    y = int(params[0]) - 1 if params[0] != "" else 0
+                    y = (int(params[0] or "0") or 1) - 1
                     if len(params) > 1:
-                        x = int(params[1]) - 1 if params[1] != "" else 0
+                        x = (int(params[1] or "0") or 1) - 1
                     results.append((self._state.last_offset, Parser.MOVE_ABSOLUTE, (x, y)))
                 elif match.group(3) == "h" and match.group(2) == "?25":
                     # Various DEC private mode commands - look for cursor visibility, ignore others.

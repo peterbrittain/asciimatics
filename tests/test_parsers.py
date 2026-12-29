@@ -174,6 +174,31 @@ class TestParsers(unittest.TestCase):
         # Trailing Carriage return
         self.assertEqual(next(tokens), (15, Parser.MOVE_ABSOLUTE, (0, None)))
 
+    def test_ansi_terminal_parser_zero_parameters(self):
+        """Zero cursor and delete counts use the same defaults as omitted values."""
+        parser = AnsiTerminalParser()
+        for sequence, expected in (
+            ("P", (0, Parser.DELETE_CHARS, 1)),
+            ("A", (0, Parser.MOVE_RELATIVE, (0, -1))),
+            ("B", (0, Parser.MOVE_RELATIVE, (0, 1))),
+            ("C", (0, Parser.MOVE_RELATIVE, (1, 0))),
+            ("D", (0, Parser.MOVE_RELATIVE, (-1, 0))),
+        ):
+            with self.subTest(sequence=sequence):
+                parser.reset("\x1b[0" + sequence, None)
+                self.assertEqual(list(parser.parse()), [expected])
+                parser.reset("\x1b[" + sequence, None)
+                self.assertEqual(list(parser.parse()), [expected])
+
+        for sequence, expected in (
+            ("0;0H", (0, 0)),
+            ("0;2H", (1, 0)),
+            ("3;0H", (0, 2)),
+        ):
+            with self.subTest(sequence=sequence):
+                parser.reset("\x1b[" + sequence, None)
+                self.assertEqual(list(parser.parse()), [(0, Parser.MOVE_ABSOLUTE, expected)])
+
     def test_ansi_terminal_parser_delete(self):
         """
         Check AnsiTerminalParser delete operations work as expected.
