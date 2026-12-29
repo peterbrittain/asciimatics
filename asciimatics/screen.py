@@ -8,7 +8,7 @@ import struct
 import sys
 import time
 from abc import ABCMeta, abstractmethod
-from functools import update_wrapper, partial
+from functools import lru_cache, update_wrapper, partial
 from itertools import zip_longest
 from locale import getlocale
 from logging import getLogger
@@ -537,9 +537,6 @@ class _AbstractCanvas(metaclass=ABCMeta):
         self._x = 0
         self._y = 0
 
-        # dictionary cache for colour blending
-        self._blends: dict[tuple, int] = {}
-
         # Reset the screen ready to go...
         self.reset()
 
@@ -824,6 +821,7 @@ class _AbstractCanvas(metaclass=ABCMeta):
             if len(current) > 0:
                 self.print_at(current, x + offset, y, colour, attr, bg, transparent)
 
+    @lru_cache(256)
     def _blend(self, new: Optional[int], old: Optional[int], ratio: int) -> Optional[int]:
         """
         Blend the new colour with the old according to the ratio.
@@ -838,11 +836,6 @@ class _AbstractCanvas(metaclass=ABCMeta):
             return old
         if old is None:
             return new
-
-        # Check colour blend cache for a quick answer.
-        key = (min(new, old), max(new, old))
-        if key in self._blends:
-            return self._blends[key]
 
         # No quick answer - do it the long way...  First lookup the RGB values
         # for both colours and blend.
@@ -867,8 +860,6 @@ class _AbstractCanvas(metaclass=ABCMeta):
                 nearest = diff
                 match = c
 
-        # Save off the answer and return it
-        self._blends[key] = match
         return match
 
     def highlight(self,

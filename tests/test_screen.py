@@ -151,13 +151,30 @@ class TestScreen(unittest.TestCase):
                             Screen.A_NORMAL,
                             Screen.COLOUR_YELLOW)
             screen.highlight(0, 0, screen.width, 1, fg=0, bg=0, blend=50)
+            # The 256-colour palette has closer matches than black for these half blends.
+            expected = (236, 237) if screen.colours >= 256 else (0, 0)
             for x in range(screen.width):
                 _, fg2, _, bg2 = screen.get_from(x, 0)
-                self.assertEqual(bg2, 0)
-                self.assertEqual(fg2, 0)
+                self.assertEqual((fg2, bg2), expected)
 
         Screen.wrapper(
             check_screen_and_canvas, height=15, arguments=[internal_checks])
+
+    def test_highlight_cache(self):
+        """Blending the same colours in a different order or ratio must use the new result."""
+        red, blue = Screen.COLOUR_RED, Screen.COLOUR_BLUE
+        for colours in (8, 256):
+            with self.subTest(colours=colours):
+                screen = MagicMock(spec=Screen, colours=colours, unicode_aware=True)
+                canvas = Canvas(screen, 1, 3, 0, 0)
+                canvas.print_at("ABC", 0, 0, red, Screen.A_NORMAL, blue)
+                canvas.highlight(0, 0, 1, 1, fg=blue, bg=red)
+                canvas.highlight(1, 0, 1, 1, fg=blue, bg=red, blend=0)
+                self.assertEqual(canvas.get_from(0, 0), (ord("A"), blue, Screen.A_NORMAL, red))
+                self.assertEqual(canvas.get_from(1, 0), (ord("B"), red, Screen.A_NORMAL, blue))
+
+                canvas.highlight(2, 0, 1, 1, fg=blue, bg=red)
+                self.assertEqual(canvas.get_from(2, 0), (ord("C"), blue, Screen.A_NORMAL, red))
 
     def test_visible(self):
         """
