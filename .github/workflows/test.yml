@@ -1,12 +1,19 @@
 name: test
 
 on:
-  - push
-  - pull_request
+  push:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
 
 jobs:
+  human-approval:
+    if: github.event_name == 'pull_request'
+    uses: ./.github/workflows/human-approval.yml
+
   lint:
     name: runner / mypy
+    needs: human-approval
+    if: ${{ !failure() && !cancelled() && (needs.human-approval.result == 'success' || github.event_name == 'push') }}
     runs-on: ubuntu-latest
     steps:
       - name: Set up reviewdog
