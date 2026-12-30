@@ -1,4 +1,5 @@
 import unittest
+from asciimatics import constants
 from asciimatics.strings import ColouredText
 from asciimatics.parsers import AsciimaticsParser, AnsiTerminalParser
 
@@ -104,3 +105,21 @@ class TestUtilities(unittest.TestCase):
                 with self.subTest(raw=raw, index=index):
                     with self.assertRaises(IndexError):
                         text[index]
+
+    def test_coloured_text_osc_st(self):
+        """ST-terminated OSC sequences keep text, colours, offsets and slices aligned."""
+        raw = "\x1b[31ma\x1b]0;Title\x1b\\bc"
+        ct = ColouredText(raw, AnsiTerminalParser())
+        red = (constants.COLOUR_RED, None, None)
+        self.assertEqual(str(ct), "abc")
+        self.assertEqual(ct.raw_text, raw)
+        self.assertEqual(ct._raw_offsets, [0, 6, 18])
+        self.assertEqual(ct.colour_map, [red, red, red])
+        self.assertEqual(str(ct[1]), "b")
+        self.assertEqual(ct[1].raw_text, "\x1b]0;Title\x1b\\b")
+        self.assertEqual(ct[1].colour_map, [red])
+        self.assertEqual(str(ct[1:]), "bc")
+        self.assertEqual(ct[1:].raw_text, "\x1b]0;Title\x1b\\bc")
+        self.assertEqual(ct[1:].colour_map, [red, red])
+        self.assertEqual(str(ct[-1]), "c")
+        self.assertEqual(ct[-1].raw_text, "c")

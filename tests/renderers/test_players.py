@@ -115,6 +115,23 @@ class TestRendererPlayers(unittest.TestCase):
                     str(renderer)
                 self.assertEqual(str(renderer), "AB                  ")
 
+    def test_asciinema_osc_st_terminator(self):
+        """ST-terminated OSC events must not stall playback or swallow later output."""
+        with tempfile.TemporaryDirectory() as directory:
+            filename = self._write_cast(
+                directory,
+                {"version": 2, "width": 20, "height": 2, "timestamp": 0},
+                [
+                    [0, "o", "hi\x1b]0;Title\x1b\\"],
+                    [0, "o", "second\r\n"],
+                    [0, "o", "third\x07end"],
+                    [0, "o", "\x1b]8;;https://example.com\x1b\\ok\x1b]8;;\x1b\\!"],
+                ])
+            with AsciinemaPlayer(filename) as renderer:
+                self.assertEqual(
+                    str(renderer),
+                    "hisecond            \nthirdendok!         ")
+
     def test_asciinema(self):
         """
         Check that asciinema  player works.
