@@ -1,8 +1,9 @@
 name: test
 
 on:
-  - push
-  - pull_request
+  push:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
 
 jobs:
   human-approval:
