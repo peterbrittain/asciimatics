@@ -316,6 +316,50 @@ class TestParsers(unittest.TestCase):
             "".join(params for _, command, params in tokens if command == Parser.DISPLAY_TEXT),
             "link!")
 
+    def test_ansi_terminal_parser_os_cmd_st(self):
+        """
+        Check AnsiTerminalParser handles ST-terminated (ESC \\) OS commands.
+        """
+        parser = AnsiTerminalParser()
+        parser.reset("a\x1B]0;Title\x1B\\b", None)
+        self.assertEqual(
+            list(parser.parse()),
+            [(0, Parser.DISPLAY_TEXT, "a"), (1, Parser.DISPLAY_TEXT, "b")])
+
+        cases = [
+            ("\x1B]8;;https://example.com\x1B\\link\x1B]8;;\x1B\\!", "link!"),
+            ("\x1B]0;a\x07mid\x1B]8;;u\x1B\\link\x1B]8;;\x1B\\!", "midlink!"),
+            ("\x1B]0;C:\\dir\\\x1B\\hi", "hi"),
+            ("\x1B]0;C:\\dir\\\x07hi", "hi"),
+        ]
+        for raw, expected in cases:
+            with self.subTest(raw=raw):
+                parser.reset(raw, None)
+                tokens = list(parser.parse())
+                self.assertEqual(
+                    "".join(params for _, command, params in tokens if command == Parser.DISPLAY_TEXT),
+                    expected)
+
+    def test_ansi_terminal_parser_os_cmd_st_streaming(self):
+        """
+        Check AnsiTerminalParser waits for incomplete ST-terminated OS commands across chunks.
+        """
+        cases = [
+            ("\x1B]", "0;Title\x1B\\after"),
+            ("\x1B]0;Ti", "tle\x1B\\after"),
+            ("\x1B]0;Title\x1B", "\\after"),
+        ]
+        parser = AnsiTerminalParser()
+        for first, second in cases:
+            with self.subTest(first=first, second=second):
+                parser.reset(first, None)
+                self.assertEqual(list(parser.parse()), [])
+                parser.append(second)
+                tokens = list(parser.parse())
+                self.assertEqual(
+                    "".join(params for _, command, params in tokens if command == Parser.DISPLAY_TEXT),
+                    "after")
+
     def test_ansi_terminal_parser_bell(self):
         """
         Check AnsiTerminalParser handles bell.
